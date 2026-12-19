@@ -58,6 +58,7 @@ export const en = {
   'view.day': 'Day',
   'view.days': '{n} days',
   'view.week': 'Week',
+  'view.sprint': 'Sprint',
   'view.month': 'Month',
   'view.year': 'Year',
   'view.agenda': 'Agenda',
