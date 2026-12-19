@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { addDays, addMonths, differenceInCalendarDays, isSameMonth, startOfDay } from 'date-fns';
+import { addDays, differenceInCalendarDays, startOfDay } from 'date-fns';
 import { useCalendarMap, useOccurrences, useTasks } from '@/hooks/useCalendarData';
 import { useFormat } from '@/hooks/useFormat';
 import { useNow } from '@/hooks/useNow';
@@ -64,13 +64,14 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
   const weekStartsOn = useSettings((s) => s.weekStartsOn);
   const showWeekNumbers = useSettings((s) => s.showWeekNumbers);
   const date = useUi((s) => s.date);
-  const start = useMemo(() => viewRange('month', date, weekStartsOn).start, [date, weekStartsOn]);
-  const before = useMemo(() => addMonths(date, -1), [date]);
-  const after = useMemo(() => addMonths(date, 1), [date]);
+  const start = useMemo(() => viewRange('sprint', date, weekStartsOn).start, [date, weekStartsOn]);
 
-  // Measured once for the three months, so that a month drawn beside this one has the right rows from the start.
+  const before = useMemo(() => addDays(start, -7), [start]);
+  const after = useMemo(() => addDays(start, 7), [start]);
+
   const pagerRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
+
   useEffect(() => {
     const el = pagerRef.current;
     if (!el) return;
@@ -78,7 +79,7 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // A new month slides in from the side it comes from.
+  
   usePeriodTransition([pagerRef], start.getTime());
 
   return (
@@ -91,10 +92,11 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
           </div>
         ))}
       </div>
+
       <div ref={pagerRef} data-pager className="relative min-h-0 flex-1">
-        <MonthGrid month={date} height={height} />
-        {peek && <MonthGrid month={before} height={height} peer={-1} />}
-        {peek && <MonthGrid month={after} height={height} peer={1} />}
+        <SprintGrid start={start} height={height} />
+        {peek && <SprintGrid start={before} height={height} peer={-1} />}
+        {peek && <SprintGrid start={after} height={height} peer={1} />}
       </div>
     </div>
   );
@@ -107,7 +109,7 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
  * touched, focused or found as a day; the pager and the month on screen keep
  * all of that.
  */
-const MonthGrid = memo(function MonthGrid({ month, height, peer }: { month: Date; height: number; peer?: -1 | 1 }) {
+const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Date; height: number; peer?: -1 | 1 }) {
   const t = useT();
   const fmt = useFormat();
   const now = useNow();
@@ -117,7 +119,10 @@ const MonthGrid = memo(function MonthGrid({ month, height, peer }: { month: Date
   const settings = useSettings();
   const calendars = useCalendarMap();
   const { goTo, openPopover, openQuickCreate, popover, quickCreate } = useUi();
-  const range = useMemo(() => viewRange('month', month, settings.weekStartsOn), [month, settings.weekStartsOn]);
+  const range = useMemo(
+    () => ({ start, end: addDays(start, 21) }),
+    [start],
+  );
   const occurrences = useOccurrences(range);
   const tasks = useTasks();
 
@@ -320,13 +325,13 @@ const MonthGrid = memo(function MonthGrid({ month, height, peer }: { month: Date
             )}
             {days.map((d) => {
               const today = isSameDay(d, now);
-              const inMonth = isSameMonth(d, month);
+              
               const isOver = (dragging?.overDay && isSameDay(dragging.overDay, d)) || (pendingRange && d >= pendingRange.start && d < pendingRange.end);
               return (
                 <div
                   key={d.toISOString()}
                   data-day={peer ? undefined : d.getTime()}
-                  className={`border-border-weak min-w-0 border-l first:border-l-0 ${inMonth ? '' : 'bg-bg-weak/60'} ${isOver ? 'bg-primary-weak' : ''}`}
+                  className={`border-border-weak min-w-0 border-l first:border-l-0 ${isOver ? 'bg-primary-weak' : ''}`}
                   onPointerDown={(e) => {
                     if (mobile || e.pointerType !== 'mouse' || e.button !== 0) return;
                     if ((e.target as HTMLElement).closest('[data-item],[data-more],[data-daynum]')) return;
@@ -349,7 +354,7 @@ const MonthGrid = memo(function MonthGrid({ month, height, peer }: { month: Date
                   <button type="button" data-daynum onClick={() => goTo(d, 'day')} className={`group flex w-full justify-center focus-visible:outline-none ${mobile ? 'pt-0.5' : 'pt-1'}`}>
                     <span
                       className={`group-focus-visible:outline-primary flex items-center justify-center rounded-full px-1 text-[0.75rem] font-semibold transition-colors group-focus-visible:outline-2 group-focus-visible:outline-offset-1 ${mobile ? 'h-5 min-w-5' : 'h-6 min-w-6'} ${
-                        today ? 'bg-primary text-primary-contrast' : `group-hover:bg-bg-strong ${inMonth ? '' : 'text-text-hint'}`
+                        today ? 'bg-primary text-primary-contrast' : 'group-hover:bg-bg-strong'
                       }`}
                     >
                       {d.getDate() === 1 && !mobile ? fmt.date(d, { day: 'numeric', month: 'short' }) : d.getDate()}

@@ -1,3 +1,16 @@
+## Fork
+
+This repository is a fork of [Calendar CE](https://github.com/sysoppl/Calendar-CE) for personal use.
+
+### Modifications
+- Added a **Sprint** calendar view displaying three weeks, with the current week in the middle.
+- Added Sprint view navigation and keyboard shortcuts.
+
+<br>
+<br>
+<br>
+<br>
+
 <p align="center">
   <img src="public/icons/icon.svg" width="96" height="96" alt="Calendar CE icon: a month on paper">
 </p>
