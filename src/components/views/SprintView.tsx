@@ -139,16 +139,34 @@ const SprintGrid = memo(function SprintGrid({ start, peer }: { start: Date; peer
     });
   }, [tasks, range, settings.showTasksInCalendar, settings.showCompletedTasks]);
 
+  // const items = useMemo(() => {
+  //   const list: { item: Item; start: Date; end: Date }[] = occurrences.map((occ) => ({ item: { kind: 'event', occ }, start: occ.start, end: occ.end }));
+  //   list.push(...taskItems);
+  //   if (ghost) list.push({ item: { kind: 'ghost' }, start: ghost.start, end: ghost.end });
+  //   return list;
+  // }, [occurrences, taskItems, ghost]);
+
   const items = useMemo(() => {
-    const list: { item: Item; start: Date; end: Date }[] = occurrences.map((occ) => ({ item: { kind: 'event', occ }, start: occ.start, end: occ.end }));
+    const sortedOccurrences = [...occurrences].sort((a, b) => {
+      const nameA = calendars.get(a.calendarId)?.name ?? '';
+      const nameB = calendars.get(b.calendarId)?.name ?? '';
+      return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
+    });
+
+    const list: { item: Item; start: Date; end: Date }[] = sortedOccurrences.map((occ) => ({
+      item: { kind: 'event', occ },
+      start: occ.start,
+      end: occ.end,
+    }));
+
     list.push(...taskItems);
     if (ghost) list.push({ item: { kind: 'ghost' }, start: ghost.start, end: ghost.end });
     return list;
-  }, [occurrences, taskItems, ghost]);
+  }, [occurrences, taskItems, ghost, calendars]);
 
   const rows = useMemo(() => weeks.map((w) => layoutSpans(items, w, 7)), [weeks, items]);
   const rowHeights = rows.map((boxes) => {
-  const laneCount = boxes.length
+    const laneCount = boxes.length
       ? Math.max(...boxes.map((b) => b.lane)) + 1
       : 0;
 

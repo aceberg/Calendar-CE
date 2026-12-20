@@ -1497,8 +1497,13 @@ export function canDeleteItems(cal: Calendar | undefined): boolean {
   return !!cal && !cal.readOnly;
 }
 
+// export function calendarsFor(component: ComponentType, calendars: Calendar[]) {
+//   return calendars.filter((c) => c.components.includes(component)).sort((a, b) => a.order - b.order);
+// }
 export function calendarsFor(component: ComponentType, calendars: Calendar[]) {
-  return calendars.filter((c) => c.components.includes(component)).sort((a, b) => a.order - b.order);
+  return calendars
+    .filter((c) => c.components.includes(component))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
 /**
