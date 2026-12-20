@@ -51,6 +51,7 @@ export const pl: Record<MessageKey, string> = {
   'view.day': 'Dzień',
   'view.days': '{n} dni',
   'view.week': 'Tydzień',
+  'view.sprint': 'Sprint',
   'view.month': 'Miesiąc',
   'view.year': 'Rok',
   'view.agenda': 'Agenda',

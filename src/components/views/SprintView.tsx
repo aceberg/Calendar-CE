@@ -69,15 +69,15 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
   const after = useMemo(() => addDays(start, 7), [start]);
 
   const pagerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
+  // const [height, setHeight] = useState(0);
 
-  useEffect(() => {
-    const el = pagerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setHeight(el.clientHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  // useEffect(() => {
+  //   const el = pagerRef.current;
+  //   if (!el) return;
+  //   const ro = new ResizeObserver(() => setHeight(el.clientHeight));
+  //   ro.observe(el);
+  //   return () => ro.disconnect();
+  // }, []);
 
   usePeriodTransition([pagerRef], start.getTime());
 
@@ -93,16 +93,16 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
       </div>
 
       <div ref={pagerRef} data-pager className="relative min-h-0 flex-1 overflow-y-auto">
-        <SprintGrid start={start} height={height} />
-        {peek && <SprintGrid start={before} height={height} peer={-1} />}
-        {peek && <SprintGrid start={after} height={height} peer={1} />}
+        <SprintGrid start={start} />
+        {peek && <SprintGrid start={before} peer={-1} />}
+        {peek && <SprintGrid start={after} peer={1} />}
       </div>
     </div>
   );
 }
 
 
-const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Date; height: number; peer?: -1 | 1 }) {
+const SprintGrid = memo(function SprintGrid({ start, peer }: { start: Date; peer?: -1 | 1 }) {
   const t = useT();
   const fmt = useFormat();
   const now = useNow();

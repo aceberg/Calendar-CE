@@ -42,6 +42,7 @@ const messages: Record<MessageKey, string> = {
   'view.day': 'Día',
   'view.days': '{n} días',
   'view.week': 'Semana',
+  'view.sprint': 'Sprint',
   'view.month': 'Mes',
   'view.year': 'Año',
   'view.agenda': 'Agenda',
