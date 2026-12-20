@@ -14,7 +14,6 @@ import type { Occurrence, Task } from '@/lib/ical/types';
 import { useSettings } from '@/store/settings';
 import { useUi } from '@/store/ui';
 import { useT } from '@/i18n';
-import { Popover } from '@/components/ui/Menu';
 import { BarChip, DotChip, TaskChip } from './EventChip';
 import { DEFAULT_TASK_COLOR, eventColor } from '@/lib/color';
 import { shownTitle } from '@/lib/hidden';
@@ -79,7 +78,7 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  
+
   usePeriodTransition([pagerRef], start.getTime());
 
   return (
@@ -93,7 +92,7 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
         ))}
       </div>
 
-      <div ref={pagerRef} data-pager className="relative min-h-0 flex-1">
+      <div ref={pagerRef} data-pager className="relative min-h-0 flex-1 overflow-y-auto">
         <SprintGrid start={start} height={height} />
         {peek && <SprintGrid start={before} height={height} peer={-1} />}
         {peek && <SprintGrid start={after} height={height} peer={1} />}
@@ -102,13 +101,7 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
   );
 }
 
-/**
- * The weeks of the month around `month`, `height` px tall in all. A `peer` is
- * a month drawn beside the one on screen during a swipe (-1 the one before,
- * 1 the one after): the same days and events, but nothing in it can be
- * touched, focused or found as a day; the pager and the month on screen keep
- * all of that.
- */
+
 const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Date; height: number; peer?: -1 | 1 }) {
   const t = useT();
   const fmt = useFormat();
@@ -154,10 +147,14 @@ const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Da
   }, [occurrences, taskItems, ghost]);
 
   const rows = useMemo(() => weeks.map((w) => layoutSpans(items, w, 7)), [weeks, items]);
+  const rowHeights = rows.map((boxes) => {
+  const laneCount = boxes.length
+      ? Math.max(...boxes.map((b) => b.lane)) + 1
+      : 0;
 
-  // How many lanes fit in a row; until the grid has been measured, a row is taken as 120 px.
-  const rowHeight = height ? height / weeks.length : 120;
-  const maxLanes = lanesThatFit(rowHeight, LANE, HEADER);
+    return Math.max(120, HEADER + laneCount * LANE + 4);
+  });
+
   /** Width of the week numbers' column. */
   const weekCol = mobile ? 22 : 28;
   const columns = monthColumns(mobile, settings.showWeekNumbers);
@@ -306,16 +303,17 @@ const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Da
   return (
     <div
       data-pager-peer={peer}
-      // A month beside the one on screen sits just off it, one width to the left or right.
-      className={`grid h-full ${peer === -1 ? 'absolute inset-y-0 right-full w-full' : peer === 1 ? 'absolute inset-y-0 left-full w-full' : ''}`}
-      style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+      className={`grid min-h-full ${peer === -1 ? 'absolute inset-y-0 right-full w-full' : peer === 1 ? 'absolute inset-y-0 left-full w-full' : ''}`}
+      style={{
+        gridTemplateRows: rowHeights.map((h) => `${h}px`).join(' '),
+      }}
       inert={!!peer}
       aria-hidden={peer ? true : undefined}
     >
       {weeks.map((week, wi) => {
         const boxes = rows[wi];
         const days = visibleDays(week);
-        const lanesShown = boxes.some((b) => b.lane >= maxLanes) ? maxLanes - 1 : maxLanes;
+
         return (
           <div key={week.toISOString()} className={`border-border-weak relative grid min-h-0 border-b last:border-b-0 ${columns}`}>
             {settings.showWeekNumbers && (
@@ -365,9 +363,7 @@ const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Da
             })}
             {/* Event lanes overlay */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: HEADER, left: settings.showWeekNumbers ? weekCol : 0 }}>
-              {boxes
-                .filter((b) => b.lane < lanesShown)
-                .map((b) => (
+              {boxes.map((b) => (
                   <div
                     key={itemKey(b.item) + wi}
                     className={`absolute ${mobile ? 'px-px' : 'px-0.5'} ${mobile || b.item.kind === 'ghost' ? 'pointer-events-none' : 'pointer-events-auto'}`}
@@ -376,50 +372,6 @@ const SprintGrid = memo(function SprintGrid({ start, height, peer }: { start: Da
                     {renderItem(b, mobile)}
                   </div>
                 ))}
-              {days.map((d, i) => {
-                const hidden = boxes.filter((b) => b.lane >= lanesShown && b.startCol <= i && b.startCol + b.span > i);
-                if (!hidden.length) return null;
-                const dayItems = boxes.filter((b) => b.startCol <= i && b.startCol + b.span > i).sort((a, b) => a.lane - b.lane);
-                // A phone's day has room for the number only ("+2"); the full words are its name.
-                const more = (
-                  <button
-                    type="button"
-                    data-more
-                    aria-label={t('grid.more', { n: hidden.length })}
-                    className={`text-text-weak hover:bg-bg-strong h-full w-full truncate rounded-md text-left text-[0.6875rem] font-semibold ${mobile ? 'px-1' : 'px-1.5'}`}
-                  >
-                    {mobile ? `+${hidden.length}` : t('grid.more', { n: hidden.length })}
-                  </button>
-                );
-                return (
-                  <div key={i} className={`absolute ${mobile ? 'pointer-events-none px-px' : 'pointer-events-auto px-0.5'}`} style={{ left: `${(i / 7) * 100}%`, width: `${100 / 7}%`, top: lanesShown * LANE, height: LANE - 2 }}>
-                    {/* A month beside the one on screen only shows the count: it never opens. */}
-                    {peer ? (
-                      more
-                    ) : (
-                      <Popover placement="bottom" trigger={more}>
-                        {() => (
-                          <div className="w-64 p-3">
-                            <div className="mb-2 flex items-center justify-between">
-                              <span className="text-text-weak text-[0.6875rem] font-semibold uppercase">{fmt.weekdayShort(d)}</span>
-                              <button type="button" className="hover:bg-bg-weak rounded-full px-2 text-xl font-semibold" onClick={() => goTo(d, 'day')}>
-                                {d.getDate()}
-                              </button>
-                            </div>
-                            <div className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
-                              {dayItems.map((b) => (
-                                <div key={itemKey(b.item)} style={{ height: LANE }}>
-                                  {renderItem({ ...b, continuesBefore: false, continuesAfter: false }, false)}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </Popover>
-                    )}
-                  </div>
-                );
-              })}
             </div>
           </div>
         );
