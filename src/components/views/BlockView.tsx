@@ -57,13 +57,13 @@ function dayAt(x: number, y: number): Date | null {
  * moves away, and it is what stays when the swipe ends. They are drawn for the
  * swipe only, so the rest of the time a month costs what it always did.
  */
-export function SprintView({ peek = false }: { peek?: boolean }) {
+export function BlockView({ peek = false }: { peek?: boolean }) {
   const fmt = useFormat();
   const mobile = useIsMobile();
   const weekStartsOn = useSettings((s) => s.weekStartsOn);
   const showWeekNumbers = useSettings((s) => s.showWeekNumbers);
   const date = useUi((s) => s.date);
-  const start = useMemo(() => viewRange('sprint', date, weekStartsOn).start, [date, weekStartsOn]);
+  const start = useMemo(() => viewRange('block', date, weekStartsOn).start, [date, weekStartsOn]);
 
   const before = useMemo(() => addDays(start, -7), [start]);
   const after = useMemo(() => addDays(start, 7), [start]);
@@ -93,16 +93,16 @@ export function SprintView({ peek = false }: { peek?: boolean }) {
       </div>
 
       <div ref={pagerRef} data-pager className="relative min-h-0 flex-1 overflow-y-auto">
-        <SprintGrid start={start} />
-        {peek && <SprintGrid start={before} peer={-1} />}
-        {peek && <SprintGrid start={after} peer={1} />}
+        <BlockGrid start={start} />
+        {peek && <BlockGrid start={before} peer={-1} />}
+        {peek && <BlockGrid start={after} peer={1} />}
       </div>
     </div>
   );
 }
 
 
-const SprintGrid = memo(function SprintGrid({ start, peer }: { start: Date; peer?: -1 | 1 }) {
+const BlockGrid = memo(function BlockGrid({ start, peer }: { start: Date; peer?: -1 | 1 }) {
   const t = useT();
   const fmt = useFormat();
   const now = useNow();

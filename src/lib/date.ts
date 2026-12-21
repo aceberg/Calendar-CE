@@ -33,7 +33,7 @@ export function viewRange(view: ViewType, date: Date, weekStartsOn: WeekStart, c
       const start = startOfWeek(date, { weekStartsOn });
       return { start, end: addDays(start, 7) };
     }
-    case 'sprint': {
+    case 'block': {
       const start = addDays(startOfWeek(date, { weekStartsOn }), -7);
       return { start, end: addDays(start, 21) };
     }
@@ -58,7 +58,7 @@ export function stepDate(view: ViewType, date: Date, dir: 1 | -1, customDays = 4
       return addDays(date, customDays * dir);
     case 'week':
       return addWeeks(date, dir);
-    case 'sprint':
+    case 'block':
       return addWeeks(date, dir);
     case 'month':
       return addMonths(date, dir);

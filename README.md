@@ -3,8 +3,9 @@
 This repository is a fork of [Calendar CE](https://github.com/sysoppl/Calendar-CE) for personal use.
 
 ### Modifications
-- Added a **Sprint** calendar view displaying three weeks, with the current week in the middle.
-- Added Sprint view navigation and keyboard shortcuts.
+- Added a **Block** calendar view displaying three weeks, with the current week in the middle
+- Edited **Block** and **Month** views to enable vertical scroll and remove `+N more` button
+- Sorted events in **Block** and **Month** views by calendar name (A->Z), also sorted calendars in the SideBar
 
 <br>
 <br>

@@ -9,9 +9,9 @@ const GROUPS: { title: MessageKey; items: { keys: string[]; label: MessageKey }[
       { keys: ['T'], label: 'shortcuts.today' },
       { keys: ['←', '→'], label: 'shortcuts.prevNext' },
       { keys: ['J', 'K'], label: 'shortcuts.prevNext' },
-      { keys: ['D', 'W', 'M', 'Y', 'A'], label: 'shortcuts.views' },
+      { keys: ['D', 'W', 'B', 'M', 'Y', 'A'], label: 'shortcuts.views' },
       { keys: ['X'], label: 'shortcuts.customView' },
-      { keys: ['1', '–', '6'], label: 'shortcuts.viewNumbers' },
+      { keys: ['1', '–', '7'], label: 'shortcuts.viewNumbers' },
     ],
   },
   {

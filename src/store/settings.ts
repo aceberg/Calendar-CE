@@ -5,16 +5,16 @@ import { tabIsCurrent } from '@/lib/tabs';
 import { currentFontId, currentThemeId, renamedThemeId } from '@/theme/legacy';
 import { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME } from '@/theme/themes';
 
-export type ViewType = 'day' | 'days' | 'week' | 'sprint' | 'month' | 'year' | 'agenda';
+export type ViewType = 'day' | 'days' | 'week' | 'block' | 'month' | 'year' | 'agenda';
 /** Views in menu order, with their letter and number shortcuts. */
 export const VIEWS: { id: ViewType; key: string; digit: string }[] = [
   { id: 'day', key: 'D', digit: '1' },
-  { id: 'days', key: 'X', digit: '4' },
+  { id: 'days', key: 'X', digit: '7' },
   { id: 'week', key: 'W', digit: '2' },
-  { id: 'sprint', key: 'P', digit: '7' },
-  { id: 'month', key: 'M', digit: '3' },
-  { id: 'year', key: 'Y', digit: '6' },
-  { id: 'agenda', key: 'A', digit: '5' },
+  { id: 'block', key: 'B', digit: '3' },
+  { id: 'month', key: 'M', digit: '4' },
+  { id: 'year', key: 'Y', digit: '5' },
+  { id: 'agenda', key: 'A', digit: '6' },
 ];
 
 export type ThemeMode = 'fixed' | 'system';

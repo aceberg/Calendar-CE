@@ -9,7 +9,7 @@ import { TimeGridView } from './TimeGridView';
 import { MonthView } from './MonthView';
 import { YearView } from './YearView';
 import { AgendaView } from './AgendaView';
-import { SprintView } from './SprintView';
+import { BlockView } from './BlockView';
 
 /** The days a time grid shows around `date`. */
 function gridDays(view: ViewType, date: Date, weekStartsOn: WeekStart, showWeekends: boolean, customDays: number): Date[] {
@@ -36,7 +36,7 @@ export function CalendarView() {
   useSwipePager(pager, {
     enabled: view !== 'year',
     onStep: (dir) => useUi.getState().step(dir),
-    onPeek: isGrid || view === 'month' || view === 'sprint' ? (on) => (on ? startTransition(() => setPeek(true)) : setPeek(false)) : undefined,
+    onPeek: isGrid || view === 'month' || view === 'block' ? (on) => (on ? startTransition(() => setPeek(true)) : setPeek(false)) : undefined,
   });
   const peers = useMemo(() => {
     if (!peek || !isGrid) return null;
@@ -55,8 +55,8 @@ export function CalendarView() {
     <div ref={pager} className="h-full [touch-action:pan-y_pinch-zoom] [&_*]:[touch-action:pan-y_pinch-zoom]">
       {isGrid ? (
         <TimeGridView key={view} days={days} peers={peers} />
-      ) : view === 'sprint' ? (
-        <SprintView peek={peek} />
+      ) : view === 'block' ? (
+        <BlockView peek={peek} />
       ) : view === 'month' ? (
         // The same month view for every month: changing month redraws it rather than building it anew.
         <MonthView peek={peek} />
