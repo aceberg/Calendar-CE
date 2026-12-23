@@ -99,6 +99,28 @@ export const HOLIDAY_COUNTRIES: HolidayCountry[] = [
     ],
   },
   {
+    code: 'RU',
+    name: n('Russia', 'Rosja'),
+    rules: [
+      // New Year holidays
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 1] },
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 2] },
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 3] },
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 4] },
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 5] },
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 6] },
+      { name: n('Christmas Day', 'Boże Narodzenie'), date: [1, 7] },
+      { name: n('New Year holidays', 'Noworoczne dni wolne'), date: [1, 8] },
+
+      { name: n('Defender of the Fatherland Day', 'Dzień Obrońcy Ojczyzny'), date: [2, 23] },
+      { name: n("International Women's Day", 'Międzynarodowy Dzień Kobiet'), date: [3, 8] },
+      { name: n('Spring and Labour Day', 'Święto Wiosny i Pracy'), date: [5, 1] },
+      { name: n('Victory Day', 'Dzień Zwycięstwa'), date: [5, 9] },
+      { name: n('Russia Day', 'Dzień Rosji'), date: [6, 12] },
+      { name: n('National Unity Day', 'Dzień Jedności Narodowej'), date: [11, 4] },
+    ],
+  },
+  {
     code: 'US',
     name: n('United States', 'Stany Zjednoczone'),
     rules: [

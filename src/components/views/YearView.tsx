@@ -1,115 +1,122 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import { addDays, addMonths, differenceInCalendarDays, endOfMonth, isSameMonth, startOfWeek, startOfYear } from 'date-fns';
+import { useMemo, useRef } from 'react';
+import { addDays, addMonths, startOfDay, startOfYear } from 'date-fns';
 import { useCalendarMap, useOccurrences } from '@/hooks/useCalendarData';
 import { useFormat } from '@/hooks/useFormat';
-import { useIsMobile } from '@/hooks/useMediaQuery';
 import { usePeriodTransition } from '@/hooks/usePeriodTransition';
-import { isSameDay } from '@/lib/date';
-import { useSettings } from '@/store/settings';
-import { useUi } from '@/store/ui';
 import { eventColor } from '@/lib/color';
+import { shownTitle } from '@/lib/hidden';
+import { useT } from '@/i18n';
+import type { Occurrence } from '@/lib/ical/types';
+import { useUi } from '@/store/ui';
 
 export function YearView() {
   const fmt = useFormat();
+  const t = useT();
   const date = useUi((s) => s.date);
   const goTo = useUi((s) => s.goTo);
-  const weekStartsOn = useSettings((s) => s.weekStartsOn);
-  const phone = useIsMobile();
+  const openPopover = useUi((s) => s.openPopover);
   const year = startOfYear(date);
   const scroller = useRef<HTMLDivElement>(null);
-  const grid = useRef<HTMLDivElement>(null);
-  const current = useRef<HTMLElement>(null);
-  // Another year fades in.
+  const grid = useRef<HTMLTableElement>(null);
   usePeriodTransition([grid], year.getTime(), 'fade');
-  // This year opens at this month on a phone, not at January: there a year is several screens tall.
-  useLayoutEffect(() => {
-    const el = current.current;
-    const box = scroller.current;
-    if (!phone || !el || !box) return;
-    // The scroller is the section's offset parent (it is positioned).
-    box.scrollTop = Math.max(0, el.offsetTop - 8);
-  }, [year.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const range = useMemo(() => ({ start: year, end: addMonths(year, 12) }), [year.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const occurrences = useOccurrences(range);
   const calendars = useCalendarMap();
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => addMonths(year, i)), [year.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
-  /** Colours of events per day (max 3 dots). */
-  const dayColors = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const o of occurrences) {
-      const color = eventColor(o.color, calendars.get(o.calendarId)?.color);
-      let d = new Date(o.start.getFullYear(), o.start.getMonth(), o.start.getDate());
+  // An occurrence is included in every day it overlaps (end is exclusive).
+  const eventsByDay = useMemo(() => {
+    const map = new Map<string, Occurrence[]>();
+    for (const occurrence of occurrences) {
+      let day = startOfDay(occurrence.start < year ? year : occurrence.start);
+      const end = occurrence.end < range.end ? occurrence.end : range.end;
       let guard = 0;
-      do {
-        const k = d.toDateString();
-        const list = map.get(k) ?? [];
-        if (list.length < 3 && !list.includes(color)) list.push(color);
-        map.set(k, list);
-        d = addDays(d, 1);
-      } while (d < o.end && guard++ < 62);
+      while (day < end && guard++ < 367) {
+        const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
+        const list = map.get(key) ?? [];
+        list.push(occurrence);
+        map.set(key, list);
+        day = addDays(day, 1);
+      }
     }
     return map;
-  }, [occurrences, calendars]);
+  }, [occurrences, year, range.end]);
 
   const today = new Date();
-  const months = Array.from({ length: 12 }, (_, i) => addMonths(year, i));
+  const openEvent = (event: Occurrence, element: HTMLButtonElement) => {
+    const rect = element.getBoundingClientRect();
+    openPopover({ occurrence: event, anchor: { x: rect.left, y: rect.top, width: rect.width, height: rect.height } });
+  };
 
   return (
-    // On a phone two months side by side, and room at the bottom to scroll December out from under the new-event button.
-    <div ref={scroller} className="relative h-full overflow-y-auto p-3 pb-20 sm:p-6">
-      <div ref={grid} data-year-grid className={`grid ${phone ? 'grid-cols-2 gap-x-4 gap-y-5' : 'grid-cols-1 gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'}`}>
-        {months.map((m) => {
-          const start = startOfWeek(m, { weekStartsOn });
-          const weeks = Math.ceil((differenceInCalendarDays(endOfMonth(m), start) + 1) / 7);
-          const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
-          const thisMonth = isSameMonth(m, today);
-          return (
-            <section key={m.getMonth()} ref={thisMonth ? current : undefined} data-month={m.getMonth()} className="min-w-0 select-none">
-              <button
-                type="button"
-                onClick={() => goTo(m, 'month')}
-                className={`hover:text-primary pl-1 font-semibold capitalize ${phone ? 'w-full text-left text-sm pointer-coarse:min-h-11' : 'mb-2 text-[0.9375rem]'} ${thisMonth ? 'text-primary' : ''}`}
-              >
-                {fmt.monthLong(m)}
-              </button>
-              <div className="text-text-hint grid grid-cols-7 text-center text-[0.625rem] font-semibold uppercase">
-                {days.slice(0, 7).map((d) => (
-                  <span key={d.getDay()} className="py-1">
-                    {fmt.weekdayNarrow(d)}
-                  </span>
-                ))}
-              </div>
-              <div className={`grid grid-cols-7 text-center ${phone ? 'text-[0.6875rem]' : 'text-[0.75rem]'}`}>
-                {days.map((d) => {
-                  const inMonth = isSameMonth(d, m);
-                  const colors = inMonth ? dayColors.get(d.toDateString()) : undefined;
-                  const isToday = isSameDay(d, today);
+    <div ref={scroller} className="h-full overflow-auto pb-20">
+      <table ref={grid} data-year-grid className="min-w-max table-fixed border-separate border-spacing-0 text-xs">
+        <thead>
+          <tr>
+            <th className="bg-bg sticky top-0 left-0 z-30 min-w-28 border-border-weak border-b border-r px-3 py-2 text-left font-semibold">
+              {year.getFullYear()}
+            </th>
+            {days.map((day) => (
+              <th key={day} className="bg-bg sticky top-0 z-20 w-10 min-w-10 border-border-weak border-b px-2 py-2 text-center font-semibold tabular-nums">
+                {day}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((month) => {
+            const monthIndex = month.getMonth();
+            const daysInMonth = new Date(month.getFullYear(), monthIndex + 1, 0).getDate();
+            return (
+              <tr key={monthIndex} data-month={monthIndex}>
+                <th className="bg-bg sticky left-0 z-10 min-w-28 border-border-weak border-b border-r px-3 py-2 text-left align-top font-semibold capitalize">
+                  <button type="button" onClick={() => goTo(month, 'month')} className="hover:text-primary">
+                    {fmt.monthLong(month)}
+                  </button>
+                </th>
+                {days.map((day) => {
+                  if (day > daysInMonth) {
+                    return <td key={day} aria-hidden="true" className="border-border-weak border-b border-r bg-bg-weak/30" />;
+                  }
+                  const events = [...(eventsByDay.get(`${year.getFullYear()}-${monthIndex}-${day}`) ?? [])].sort((a, b) =>
+                    (calendars.get(a.calendarId)?.name ?? '').localeCompare(
+                      calendars.get(b.calendarId)?.name ?? '',
+                      undefined,
+                      { sensitivity: 'base' },
+                    ),
+                  );
+                  const isToday = today.getFullYear() === year.getFullYear() && today.getMonth() === monthIndex && today.getDate() === day;
                   return (
-                    <button
-                      type="button"
-                      key={d.toISOString()}
-                      disabled={!inMonth}
-                      onClick={() => goTo(d, 'day')}
-                      className={`relative mx-auto flex flex-col items-center justify-center rounded-full transition-colors ${phone ? 'h-[1.375rem] w-[1.375rem]' : 'h-8 w-8'} ${
-                        !inMonth ? 'invisible' : isToday ? 'bg-primary text-primary-contrast font-semibold' : 'hover:bg-bg-weak'
-                      }`}
-                    >
-                      {d.getDate()}
-                      {colors && !isToday && (
-                        <span className={`absolute flex gap-px ${phone ? '-bottom-px' : 'bottom-0.5'}`}>
-                          {colors.map((c) => (
-                            <span key={c} className="h-1 w-1 rounded-full" style={{ background: c }} />
-                          ))}
-                        </span>
-                      )}
-                    </button>
+                    <td key={day} className={`border-border-weak min-w-10 w-10 border-b border-r p-1 align-top ${isToday ? 'bg-primary/5' : ''}`}>
+                      <div className="flex min-h-6 flex-col gap-0.5">
+                        {events.map((event) => {
+                          const color = eventColor(event.color, calendars.get(event.calendarId)?.color);
+                          const title = shownTitle(event, t);
+                          return (
+                            <button
+                              key={event.key}
+                              type="button"
+                              title={title}
+                              aria-label={title}
+                              onClick={(e) => openEvent(event, e.currentTarget)}
+                              className="block w-full overflow-hidden rounded px-1 py-0.5 text-left text-[0.6875rem] leading-tight whitespace-nowrap"
+                              style={{ backgroundColor: `${color}22`, borderLeft: `2px solid ${color}`, color }}
+                            >
+                              {title.slice(0, 3)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </td>
                   );
                 })}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
