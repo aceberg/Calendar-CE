@@ -9,7 +9,7 @@ import { useIsMobile } from '@/hooks/useMediaQuery';
 import { eventDataFor } from '@/lib/ical/events';
 import type { PartStat } from '@/lib/ical/types';
 import { describeAlarm, describeAsWritten, describeRule, splitLinks } from '@/lib/describe';
-import { deleteOccurrence, duplicateOccurrence, occurrenceIcs, openEditEvent, respondToOccurrence } from '@/lib/actions';
+import { deleteOccurrence, duplicateOccurrence, moveOccurrenceToCalendar, occurrenceIcs, openEditEvent, respondToOccurrence } from '@/lib/actions';
 import { isSameDay } from '@/lib/date';
 import { fileNameFrom, saveTextFile } from '@/lib/files';
 import { findMeetingLink, type MeetingLink } from '@/lib/meeting';
@@ -22,7 +22,7 @@ import { useBackdropDismiss } from '@/components/ui/backdrop';
 import { placedStyle, popIn } from '@/components/ui/floating';
 import { EASE_OUT, animatePeriod, prefersReducedMotion } from '@/hooks/usePeriodTransition';
 import { VelocityTracker } from '@/hooks/useSwipePager';
-import { canDeleteItems, useData } from '@/store/data';
+import { calendarsFor, canDeleteItems, useData } from '@/store/data';
 import { eventColor, normalizeItemColor } from '@/lib/color';
 
 export function EventPopover() {
@@ -187,6 +187,7 @@ function PopoverBody({ onClose }: { onClose: () => void }) {
   const occ = useMemo(() => currentOccurrence(opened) ?? opened, [opened, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const calendars = useCalendarMap();
   const calendar = calendars.get(occ.calendarId);
+  const writableCalendars = calendarsFor('VEVENT', [...calendars.values()]).filter((c) => !c.readOnly);
   const toast = useUi((s) => s.toast);
 
   const data = useMemo(() => {
@@ -375,11 +376,26 @@ function PopoverBody({ onClose }: { onClose: () => void }) {
           </IconRow>
         )}
         <IconRow icon={<CalendarIcon size={18} />} align="text">
-          <span className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: normalizeItemColor(calendar?.color) }} />
-            <span className="font-medium">{calendar?.name}</span>
-          </span>
-          {readOnly && <span className="text-text-weak block text-xs">{t('event.readOnly')}</span>}
+          {readOnly ? (
+            <>
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: normalizeItemColor(calendar?.color) }} />
+                <span className="font-medium">{calendar?.name}</span>
+              </span>
+              <span className="text-text-weak block text-xs">{t('event.readOnly')}</span>
+            </>
+          ) : (
+            <select
+              aria-label={t('editor.calendar')}
+              value={occ.calendarId}
+              onChange={(e) => void moveOccurrenceToCalendar(occ, e.target.value)}
+              className="field min-w-0 max-w-full font-medium"
+            >
+              {writableCalendars.map((item) => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </select>
+          )}
         </IconRow>
         {data.alarms.length > 0 && (
           <IconRow icon={<Bell size={18} />} align="text">

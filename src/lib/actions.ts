@@ -166,6 +166,24 @@ export async function saveEvent(state: EventEditorState, data: EventData, calend
   }
 }
 
+/** Moves an event (and its whole recurring series) to another writable calendar. */
+export async function moveOccurrenceToCalendar(occ: Occurrence, calendarId: string): Promise<boolean> {
+  if (calendarId === occ.calendarId) return true;
+  const obj = getParsedObject(occ.objectUrl);
+  if (!obj) return false;
+  const target = useData.getState().calendars.find((c) => c.id === calendarId);
+  if (!target || target.readOnly || !target.components.includes('VEVENT')) return false;
+  try {
+    const [op] = updateEvent(obj, occ, eventDataFor(obj, occ), 'all');
+    await useData.getState().moveObject(obj.url, calendarId, (op as { data: string }).data, obj.uid);
+    toast(t('toast.eventSaved'), 'success');
+    return true;
+  } catch (err) {
+    toast(errorMessage(err), 'error');
+    return false;
+  }
+}
+
 export async function deleteOccurrence(occ: Occurrence): Promise<boolean> {
   const obj = getParsedObject(occ.objectUrl);
   if (!obj) return false;
